@@ -154,9 +154,9 @@ The flow diagram (`docs/img/labelpath-flow.png`), the schema diagram, and the 3:
 
 ## Architecture
 
-![LabelPath graph schema: Drug, Label, Section, Ingredient and Condition nodes joined by HAS_LABEL, HAS_SECTION, CONTAINS, INDICATED_FOR, CONTRAINDICATED_IN and LABELED_INTERACTION relationships. CONTAINS carries no snippet; the other three source-backed relationships carry source_kind, summary and source_set_id.](docs/img/labelpath-schema.png)
+![LabelPath graph: a Drug connects to a Condition by is used for or should not be used in, to another Drug by its label mentions, and to an Ingredient by contains. 293 drug labels, 4,089 connections.](docs/img/labelpath-schema.png)
 
-*Graph schema, checked against the live store (counts from the 19 November 2026 snapshot). A relationship named LABELED_INTERACTION is a label mention, not a clinical finding. Educational only, not medical advice.*
+*A drug connects to a condition (is used for, or should not be used in), to another drug (its label mentions), and to an ingredient (contains). 293 drug labels, 4,089 connections, checked against the 19 November 2026 snapshot. A mention is text from the label, not a clinical finding. Educational only, not medical advice.*
 
 ## Where the data lives
 

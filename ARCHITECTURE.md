@@ -29,9 +29,11 @@ The UI (`labelpath/serve.py`) is a standard-library HTTP server that binds 127.0
 
 From the 19 November 2026 snapshot (2,023 nodes, 4,089 relationships):
 
-![LabelPath graph schema: Drug, Label, Section, Ingredient and Condition nodes joined by HAS_LABEL, HAS_SECTION, CONTAINS, INDICATED_FOR, CONTRAINDICATED_IN and LABELED_INTERACTION relationships. CONTAINS carries no snippet; the other three source-backed relationships carry source_kind, summary and source_set_id.](docs/img/labelpath-schema.png)
+![LabelPath graph: a Drug connects to a Condition by is used for or should not be used in, to another Drug by its label mentions, and to an Ingredient by contains. 293 drug labels, 4,089 connections.](docs/img/labelpath-schema.png)
 
-*The diagram was written as HTML/SVG (`docs/img/src/labelpath-schema.html`) and rendered with headless Google Chrome. Its labels, property names, and counts were checked against `scripts/ingest.py` and the committed store.*
+*The diagram was written as HTML/SVG (`docs/img/src/labelpath-schema.html`) and rendered with headless Google Chrome. 293 drug labels, 4,089 connections, checked against the committed store.*
+
+In the diagram, “is used for” is `INDICATED_FOR`, “should not be used in” is `CONTRAINDICATED_IN`, “its label mentions” is `LABELED_INTERACTION`, and “contains” is `CONTAINS`.
 
 | Nodes | What they represent |
 | --- | --- |
