@@ -22,13 +22,16 @@ import relate
 from labelpath.paths import CONDITION_FILE, RAW_DIR, SEED_FILE, STORE_FILE
 from labelpath.textutil import (
     alias_is_usable,
+    class_phrase_spans,
+    contraindication_hit_excluded,
     core_name,
-    find_mentions,
-    first_mention_snippet,
+    first_allowed_mention,
+    indication_hit_excluded,
     join_field,
     load_name_list,
     nonoverlapping_phrase_hits,
     normalize_name,
+    snippet_around,
     unique_strings,
 )
 
@@ -280,17 +283,20 @@ def ingest(
                 mention_targets.append(("Ingredient", key, entry["name"], aliases))
 
         def mention_hits(text: str) -> List[Tuple[str, str, str, str]]:
-            """Return non-overlapping (kind, key, matched_alias, snippet) hits."""
+            """Return non-overlapping (kind, key, matched_alias, snippet) hits.
+
+            A name inside a drug-class phrase (for example "serotonin
+            norepinephrine reuptake inhibitors") does not count as a mention.
+            """
+            excluded = class_phrase_spans(text)
             scored: List[Tuple[int, int, int, str, str, str, str]] = []
             for kind, key, _label, aliases in mention_targets:
                 for alias in aliases:
-                    snippet = first_mention_snippet(text, alias)
-                    if snippet is None:
+                    span = first_allowed_mention(text, alias, excluded)
+                    if span is None:
                         continue
-                    spans = find_mentions(text, alias)
-                    if not spans:
-                        continue
-                    start, end = spans[0]
+                    start, end = span
+                    snippet = snippet_around(text, start, end)
                     scored.append((start, -(end - start), end, kind, key, alias, snippet))
                     break
             scored.sort()
@@ -306,7 +312,9 @@ def ingest(
         for row in prepared:
             for kind, text in row["sections"]:
                 if kind == "indications_and_usage":
-                    for phrase, snippet in nonoverlapping_phrase_hits(text, condition_phrases):
+                    for phrase, snippet in nonoverlapping_phrase_hits(
+                        text, condition_phrases, exclude=indication_hit_excluded
+                    ):
                         cond_key = normalize_name(phrase)
                         if cond_key not in created_conditions:
                             execute(
@@ -337,7 +345,9 @@ def ingest(
                     continue
 
                 if kind == "contraindications":
-                    for phrase, snippet in nonoverlapping_phrase_hits(text, condition_phrases):
+                    for phrase, snippet in nonoverlapping_phrase_hits(
+                        text, condition_phrases, exclude=contraindication_hit_excluded
+                    ):
                         cond_key = normalize_name(phrase)
                         if cond_key not in created_conditions:
                             execute(

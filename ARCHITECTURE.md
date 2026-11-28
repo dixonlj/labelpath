@@ -27,7 +27,7 @@ The UI (`labelpath/serve.py`) is a standard-library HTTP server that binds 127.0
 
 ## Graph model
 
-From the 19 November 2026 snapshot (2,023 nodes, 4,186 relationships):
+From the 19 November 2026 snapshot (2,023 nodes, 4,089 relationships):
 
 ![LabelPath graph schema: Drug, Label, Section, Ingredient and Condition nodes joined by HAS_LABEL, HAS_SECTION, CONTAINS, INDICATED_FOR, CONTRAINDICATED_IN and LABELED_INTERACTION relationships. CONTAINS carries no snippet; the other three source-backed relationships carry source_kind, summary and source_set_id.](docs/img/labelpath-schema.png)
 

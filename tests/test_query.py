@@ -257,9 +257,9 @@ def test_direct_mentions_are_listed_first(conn):
 def test_snapshot_stats_match_store(conn):
     stats = snapshot_stats(conn)
     assert stats["drug_count"] == 293
-    assert stats["mention_linked_pairs"] == 1396
+    assert stats["mention_linked_pairs"] == 1373
     assert stats["mutual_mention_pairs"] == 172
-    assert stats["one_sided_mention_pairs"] == 1224
+    assert stats["one_sided_mention_pairs"] == 1201
     assert stats["snapshot_date"] == "19 November 2026"
     top = {item["key"]: item["named_by"] for item in stats["most_mentioned"]}
     assert top["warfarin"] == 64
@@ -479,3 +479,47 @@ def test_format_cypher_renders_all_queries_and_breaks_clauses(conn):
     lines = text.splitlines()
     assert any(line.startswith("WHERE") for line in lines)
     assert any(line.startswith("RETURN") for line in lines)
+
+
+def _rel_exists(conn, rel, src, dst):
+    row = conn.execute(
+        "MATCH (a:Drug {key: $src})-[r:%s]->(b {key: $dst}) RETURN count(r) AS n" % rel,
+        {"src": src, "dst": dst},
+    ).single()
+    return bool(row and row["n"])
+
+
+def test_indications_skip_class_paragraph_and_negations(conn):
+    # FDA antihypertensive class paragraph ("patients with diabetes or hyperlipidemia").
+    assert not _rel_exists(conn, "INDICATED_FOR", "amlodipine", "hyperlipidemia")
+    assert not _rel_exists(conn, "INDICATED_FOR", "lisinopril", "stroke")
+    # "in patients without heart failure" and "not indicated for the treatment of hypertension".
+    assert not _rel_exists(conn, "INDICATED_FOR", "amlodipine", "heart failure")
+    assert not _rel_exists(conn, "INDICATED_FOR", "tamsulosin", "hypertension")
+    # Real indications are kept.
+    assert _rel_exists(conn, "INDICATED_FOR", "amlodipine", "hypertension")
+    assert _rel_exists(conn, "INDICATED_FOR", "atorvastatin", "hyperlipidemia")
+    assert _rel_exists(conn, "INDICATED_FOR", "lisinopril", "heart failure")
+    rows = conn.execute(
+        "MATCH (:Drug)-[r:INDICATED_FOR]->(:Condition) RETURN r.summary AS s"
+    ).fetchall()
+    assert not any("independent of their hypertension" in (row["s"] or "") for row in rows)
+
+
+def test_warfarin_thromboembolism_exception_is_not_a_contraindication(conn):
+    assert not _rel_exists(conn, "CONTRAINDICATED_IN", "warfarin", "thromboembolism")
+    assert _rel_exists(conn, "CONTRAINDICATED_IN", "warfarin", "pregnancy")
+
+
+def test_snri_class_name_is_not_a_norepinephrine_mention(conn):
+    assert not _rel_exists(conn, "LABELED_INTERACTION", "apixaban", "norepinephrine")
+    assert _rel_exists(conn, "LABELED_INTERACTION", "furosemide", "norepinephrine")
+    rows = conn.execute(
+        "MATCH (:Drug)-[r:LABELED_INTERACTION]->(:Drug {key: 'norepinephrine'}) "
+        "RETURN r.summary AS s"
+    ).fetchall()
+    assert rows
+    assert not any("norepinephrine reuptake" in (row["s"] or "").lower() for row in rows)
+    result = paths_between("apixaban", "aspirin", max_hops=3, conn=conn, limit=20)
+    routes = [[node["key"] for node in path["nodes"]] for path in result["paths"]]
+    assert all("norepinephrine" not in route for route in routes)

@@ -55,7 +55,7 @@ A table of rows can tell you that one label mentions another drug. A graph makes
 
 In this snapshot, counted from the committed store with read-only Cypher:
 
-- **1,396** undirected mention-linked drug pairs, of which **172** are mutual (each label names the other) and **1,224** are one-sided.
+- **1,373** undirected mention-linked drug pairs, of which **172** are mutual (each label names the other) and **1,201** are one-sided.
 - The drugs named by the most other labels are **warfarin** (64), **phenytoin** (61), and **rifampin** (53).
 
 Spot-checks of stored snippets:
@@ -98,7 +98,7 @@ python -m pytest
 python -m labelpath serve --port 8765
 ```
 
-`python -m pytest` should end with `55 passed`. If the Relate CLI is not installed, the MCP smoke test is skipped and the remaining tests still pass.
+`python -m pytest` should end with `69 passed`. If the Relate CLI is not installed, the MCP smoke test is skipped and the remaining tests still pass.
 
 On Windows PowerShell, use `venv\Scripts\Activate.ps1` instead of `source`. This project is developed for macOS; macOS notes are in [MAC_SETUP.md](MAC_SETUP.md). The official CLI install command differs on Windows (see the install page above).
 
@@ -131,10 +131,10 @@ Current UI screenshots are in [docs/img/](docs/img/). An older Linux capture rem
 
 ### Second example: clopidogrel → omeprazole → methotrexate
 
-Another path checked against the committed store with read-only queries (27 November 2026). In the UI, type `clopidogrel` and `methotrexate`, keep the default 2 hops, and click **Find paths**. Generic hub conditions (here: anaphylaxis, 44 drugs; angioedema, 41; asthma, 15 — any condition contraindicated in more than 10 drugs) are excluded from path search by default, so the first result is no longer a shared `anaphylaxis` contraindication. The path shown is two mention hops via omeprazole, each with a section name, a snippet, and a DailyMed link. In this snapshot there is no direct clopidogrel–methotrexate edge; the UI states that neither endpoint label mentions the other directly. Stored snippets are truncated, so they can start or end mid-word. Pass `--include-hubs` (or the matching UI toggle) to include those hub conditions.
+Another path checked against the committed store with read-only queries (28 November 2026). In the UI, type `clopidogrel` and `methotrexate`, keep the default 2 hops, and click **Find paths**. Generic hub conditions (here: anaphylaxis, 44 drugs; angioedema, 41; asthma, 15 — any condition contraindicated in more than 10 drugs) are excluded from path search by default, so the first result is no longer a shared `anaphylaxis` contraindication. The path shown is two mention hops via omeprazole, each with a section name, a snippet, and a DailyMed link. In this snapshot there is no direct clopidogrel–methotrexate edge; the UI states that neither endpoint label mentions the other directly. Stored snippets are trimmed excerpts of about 140 characters on each side of the match, cut at word boundaries. Pass `--include-hubs` (or the matching UI toggle) to include those hub conditions.
 
-1. clopidogrel → omeprazole, section `drug_interactions`, label `set_id` `55731d95-0c99-ff61-e063-6394a90a1ab5`: “...sma concentrations of the active metabolite of clopidogrel and a reduction in platelet inhibition [ see Warnings and Precautions ( 5.1 ) ]. Omeprazole or Esomeprazole Avoid concomitant use of clopidogrel with omeprazole or esomeprazole. In clinical studies, omeprazole was shown to reduce s...”
-2. omeprazole → methotrexate, section `drug_interactions`, label `set_id` `e235ef89-3592-4ca1-8c13-d7ce84b1001c`. The omeprazole label's section 7.7 notes reports of this, mostly at high methotrexate doses. The stored snippet is the label's highlights line that points to 7.7: “...CYP2C19 and 3A4 (e.g. voriconazole) may raise omeprazole levels (7.3) Tacrolimus: omeprazole may increase serum levels of tacrolimus (7.4) Methotrexate: Omeprazole may increase serum levels of methotrexate ( 7.7 ) 7.1 Interference with Antiretroviral Therapy Concomitant use of atazanavir an...”
+1. clopidogrel → omeprazole, section `drug_interactions`, label `set_id` `55731d95-0c99-ff61-e063-6394a90a1ab5`: “...concentrations of the active metabolite of clopidogrel and a reduction in platelet inhibition [ see Warnings and Precautions ( 5.1 ) ]. Omeprazole or Esomeprazole Avoid concomitant use of clopidogrel with omeprazole or esomeprazole. In clinical studies, omeprazole was shown to reduce...”
+2. omeprazole → methotrexate, section `drug_interactions`, label `set_id` `e235ef89-3592-4ca1-8c13-d7ce84b1001c`. The omeprazole label's section 7.7 notes reports of this, mostly at high methotrexate doses. The stored snippet is the label's highlights line that points to 7.7: “...CYP2C19 and 3A4 (e.g. voriconazole) may raise omeprazole levels (7.3) Tacrolimus: omeprazole may increase serum levels of tacrolimus (7.4) Methotrexate: Omeprazole may increase serum levels of methotrexate ( 7.7 ) 7.1 Interference with Antiretroviral Therapy Concomitant use of atazanavir...”
 
 A two-hop mention path means the names are connected through a third label, not that either endpoint names the other. It is not a pharmacological pathway or a clinical interaction finding. Educational only, not medical advice.
 
@@ -148,7 +148,7 @@ Current screenshots of the local UI live in [docs/img/](docs/img/), captured on 
 | ![Apixaban to aspirin via warfarin, with grouped source snippets](docs/img/02-path-apixaban-aspirin-via-warfarin.png) | ![Clopidogrel to methotrexate, connected through omeprazole](docs/img/03-path-clopidogrel-methotrexate.png) |
 | ![Boxed warning and contraindication snippets for warfarin](docs/img/04-warnings-warfarin.png) | ![Multi-drug mention scan for apixaban, aspirin, and warfarin](docs/img/05-med-list.png) |
 | ![Show Cypher toggle under a result](docs/img/06-show-cypher.png) | ![Mutual mention between clopidogrel and omeprazole](docs/img/07-mutual-mention.png) |
-| ![Contraindicated-in caveat on the warfarin warnings card](docs/img/08-warnings-caveat.png) | ![Why a graph: 1,396 mention-linked pairs, 172 mutual, 1,224 one-sided](docs/img/09-why-a-graph.png) |
+| ![Contraindicated-in caveat on the warfarin warnings card](docs/img/08-warnings-caveat.png) | ![Why a graph: 1,373 mention-linked pairs, 172 mutual, 1,201 one-sided](docs/img/09-why-a-graph.png) |
 
 The flow diagram (`docs/img/labelpath-flow.png`), the schema diagram, and the 3:2 thumbnail (`docs/img/labelpath-schema.png`, `docs/img/labelpath-thumbnail.png`) were made as hand-written HTML/SVG rendered with headless Google Chrome; the sources are in `docs/img/src/`.
 
@@ -160,7 +160,7 @@ The flow diagram (`docs/img/labelpath-flow.png`), the schema diagram, and the 3:
 
 ## Where the data lives
 
-- **Persistent Relate store (committed, query this first):** `data/labelpath.rl`. On the Linux dry-run machine this file was 7,139,328 bytes after ingest. The snapshot it holds was built on 19 November 2026 (America/New_York) from 293 cached labels: **2,023 nodes** and **4,186 relationships**.
+- **Persistent Relate store (committed, query this first):** `data/labelpath.rl`. On the Linux dry-run machine this file was 7,041,024 bytes after ingest. It was rebuilt on 28 November 2026 (America/New_York) from the 293 cached labels retrieved on 19 November 2026: **2,023 nodes** and **4,089 relationships**.
 - **Offline source snapshot:** `data/raw/` (293 trimmed label JSON files, plus `manifest.json` and `missed.txt`). Ingest does not use the network:
 
 ```bash
@@ -180,13 +180,13 @@ Refreshing the snapshot (`python scripts/download_snapshot.py`) is optional, use
 
 No path found does not mean two drugs are safe together. The snapshot covers 293 drugs, matches exact names only, and misses class mentions such as “anticoagulants.” Links go to the label on DailyMed (current version may differ from the snapshot, which was retrieved 19 November 2026, America/New_York).
 
-Extraction is conservative and does **not** use an LLM. Condition edges exist only when a phrase from `data/condition_phrases.txt` appears as a whole-phrase, word-boundary match. Longer phrases win over overlapping shorter ones (so “malignant hypertension” is not also stored as “hypertension”). This is not a medical ontology.
+Extraction is conservative and does **not** use an LLM. Condition edges exist only when a phrase from `data/condition_phrases.txt` appears as a whole-phrase, word-boundary match. Longer phrases win over overlapping shorter ones (so “malignant hypertension” is not also stored as “hypertension”). Ingest also skips a match when the surrounding wording says it is not this label’s indication or contraindication: limitation sentences such as “not indicated for the treatment of hypertension,” “in patients without heart failure,” and the FDA antihypertensive class paragraph many blood-pressure labels share (“patients with diabetes or hyperlipidemia”). A drug name inside a class name such as “serotonin norepinephrine reuptake inhibitors” is not counted as a mention of that drug. These are wording rules written against this snapshot (see [DATA.md](DATA.md)), not a parser. This is not a medical ontology.
 
 Observed gaps and quirks in this snapshot, also listed in [DATA.md](DATA.md):
 
 - The warfarin label discusses “vitamin K,” not the generic name “phytonadione,” so there is no direct `LABELED_INTERACTION` between those two seeds.
 - The heparin label in this snapshot did not name protamine in the scanned sections; the protamine boxed warning does name heparin.
-- Phrase matches in contraindications can still fire inside an exception clause. On the warfarin label, “thromboembolism” appears in a sentence about pregnant women with mechanical heart valves who remain at high risk of thromboembolism, which is not a contraindication to warfarin for thromboembolism, so contraindication neighbors can be wrong.
+- Phrase matches can still fire in the wrong context. Ingest skips a contraindication phrase that follows “except” or “unless” in the same sentence, so warfarin’s “Pregnancy, except in pregnant women with mechanical heart valves, who are at high risk of thromboembolism” no longer creates a thromboembolism contraindication, but other wording can slip through. For example, the isoniazid label lists “chronic peptic ulcer disease” among conditions that raise tuberculosis risk, and that is stored as an indication-section match. Read the quote.
 - The most recent matching label can be a repackaged product. The warfarin snapshot record is a REMEDYREPACK ANDA label that still includes the boxed warning, indications, contraindications, interactions, and warnings-and-cautions sections.
 - One seed was missed: **cholecalciferol**. Searches returned only combination products, which the matcher does not treat as a single-ingredient match. See `data/raw/missed.txt`.
 

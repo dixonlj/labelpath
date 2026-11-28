@@ -96,32 +96,32 @@ Ingest (`scripts/ingest.py`) reads only `data/raw/` and does not use the network
 - `(:Drug {key, generic_name, brand_names, application_numbers})` — one node per seed that has a cached label. `key` is the normalized seed name.
 - `(:Label {set_id, effective_time, source_url})` and `(Drug)-[:HAS_LABEL]->(Label)-[:HAS_SECTION {kind}]->(:Section {kind, text})`.
 - `(:Ingredient {key, name})` from `openfda.substance_name`, with `(Drug)-[:CONTAINS]->(Ingredient)`.
-- `(:Condition {key, name})` only when a phrase from the documented list in `data/condition_phrases.txt` appears as a whole-phrase, word-boundary match. Longer phrases win over overlapping shorter ones (so “malignant hypertension” is not also stored as “hypertension”). `(Drug)-[:INDICATED_FOR {source_set_id, source_kind, summary}]->(Condition)` is created only from `indications_and_usage`. `(Drug)-[:CONTRAINDICATED_IN {source_set_id, source_kind, summary}]->(Condition)` is created only from `contraindications`. This is a conservative phrase list, not a medical ontology.
-- `(Drug)-[:LABELED_INTERACTION {summary, source_set_id, source_kind, matched_name}]->(Drug|Ingredient)` only when an interaction-related section (`drug_interactions`, `contraindications`, `boxed_warning`, or `warnings_and_cautions`) names another snapshot drug or ingredient with a word-boundary match. A drug is not linked to itself, and is not linked to its own ingredients. The relationship properties point back to the source section. In prose, this is a label mention, not a confirmed clinical interaction. A mention in `warnings_and_cautions` or `boxed_warning` can be a dosing transition, a reversal agent, or a trial comparator, not necessarily an adverse interaction.
+- `(:Condition {key, name})` only when a phrase from the documented list in `data/condition_phrases.txt` appears as a whole-phrase, word-boundary match. Longer phrases win over overlapping shorter ones (so “malignant hypertension” is not also stored as “hypertension”). `(Drug)-[:INDICATED_FOR {source_set_id, source_kind, summary}]->(Condition)` is created only from `indications_and_usage`. `(Drug)-[:CONTRAINDICATED_IN {source_set_id, source_kind, summary}]->(Condition)` is created only from `contraindications`. This is a conservative phrase list, not a medical ontology. Before a phrase match is kept, ingest checks the sentence around it (`indication_hit_excluded` and `contraindication_hit_excluded` in `labelpath/textutil.py`). In `indications_and_usage` it skips a match that follows a limitation cue in the same sentence (“not indicated,” “not approved,” “not recommended,” “should not be used,” “not for treating,” “may induce”), a match within three words after “without” (but not “with or without”), a match whose sentence starts with safety, efficacy, effectiveness, or use and ends with “has not been established” or “is not recommended,” and any match inside the FDA antihypertensive class-labeling paragraph that many blood-pressure labels repeat (“Lowering blood pressure reduces the risk…,” “patients with diabetes or hyperlipidemia,” “additional approved indications and effects (e.g., on angina, heart failure…)”). In `contraindications` it skips a match that follows “except” or “unless” in the same sentence. When the first occurrence of a phrase is skipped, a later occurrence in the same section can still be used.
+- `(Drug)-[:LABELED_INTERACTION {summary, source_set_id, source_kind, matched_name}]->(Drug|Ingredient)` only when an interaction-related section (`drug_interactions`, `contraindications`, `boxed_warning`, or `warnings_and_cautions`) names another snapshot drug or ingredient with a word-boundary match. A name inside a monoamine reuptake class phrase (“serotonin norepinephrine reuptake inhibitors,” “norepinephrine-dopamine reuptake inhibitor,” “reuptake of serotonin and norepinephrine”) is not counted; a later mention of the same name in that section still is. A drug is not linked to itself, and is not linked to its own ingredients. The relationship properties point back to the source section. In prose, this is a label mention, not a confirmed clinical interaction. A mention in `warnings_and_cautions` or `boxed_warning` can be a dosing transition, a reversal agent, or a trial comparator, not necessarily an adverse interaction.
 
 Known limits of this conservative matching, observed in this snapshot:
 
 - The warfarin label discusses “vitamin K,” not the generic name “phytonadione,” so no direct `LABELED_INTERACTION` was created between those two seeds.
 - The heparin label in this snapshot did not name protamine in the scanned sections; the protamine boxed warning does name heparin.
-- Phrase matches in contraindications can still fire inside an exception clause. On the warfarin label, “thromboembolism” appears in the sentence about pregnant women with mechanical heart valves who remain at high risk of thromboembolism, which is not a contraindication to warfarin for thromboembolism, so contraindication neighbors can be wrong.
+- The context rules above are wording rules written against this snapshot, not a parser. Before they were added, 63 of 426 `INDICATED_FOR` edges came from limitation sentences or the antihypertensive class paragraph (for example, 16 blood-pressure drugs were linked to hyperlipidemia), 33 `LABELED_INTERACTION` edges pointed to norepinephrine only because a label named the SNRI drug class, and warfarin was linked by `CONTRAINDICATED_IN` to thromboembolism from an exception clause. Other wording can still slip through: the isoniazid label lists “chronic peptic ulcer disease” among conditions that raise tuberculosis risk, and that is stored as an `INDICATED_FOR` match. Read the quote.
 
-## Snapshot built on 19 November 2026 (America/New_York)
+## Store built from the 19 November 2026 snapshot
 
-After ingest of the 293 cached labels:
+After ingest of the 293 cached labels (store rebuilt 28 November 2026, America/New_York):
 
 | Nodes | Count | Relationships | Count |
 | --- | ---: | --- | ---: |
 | Drug | 293 | HAS_LABEL | 293 |
 | Label | 293 | HAS_SECTION | 1062 |
 | Section | 1062 | CONTAINS | 298 |
-| Ingredient | 296 | INDICATED_FOR | 426 |
-| Condition | 79 | CONTRAINDICATED_IN | 200 |
-| **Total nodes** | **2023** | LABELED_INTERACTION | 1907 |
-|  |  | **Total relationships** | **4186** |
+| Ingredient | 296 | INDICATED_FOR | 363 |
+| Condition | 79 | CONTRAINDICATED_IN | 199 |
+| **Total nodes** | **2023** | LABELED_INTERACTION | 1874 |
+|  |  | **Total relationships** | **4089** |
 
 Sizes on the Linux dry-run machine (a Mac may differ by a few bytes, but should be in the same range):
 
 - `data/raw/` (293 trimmed label JSON files, plus `manifest.json` and `missed.txt`): 3,570,889 bytes (~3.4 MiB; `du -sh` reported 4.1M)
-- `data/labelpath.rl` (Relate single-file store): 7,139,328 bytes (6.9M as reported by `du -sh`)
+- `data/labelpath.rl` (Relate single-file store): 7,041,024 bytes (6.8M as reported by `du -sh`)
 
 The single-file `.rl` layout is used because one file is easy to commit, copy, and inspect, and judges can query it offline with the Relate CLI or the Python client.

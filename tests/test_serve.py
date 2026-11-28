@@ -251,7 +251,7 @@ def test_api_meta_includes_snapshot_facts(httpd):
     status, _headers, payload = _json(base, "/api/meta")
     assert status == 200
     assert payload["drug_count"] == 293
-    assert payload["mention_linked_pairs"] == 1396
+    assert payload["mention_linked_pairs"] == 1373
     assert payload["mutual_mention_pairs"] == 172
     assert payload["snapshot_date"] == "19 November 2026"
     keys = [item["key"] for item in payload["hub_conditions"]]
