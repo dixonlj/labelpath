@@ -302,3 +302,24 @@ def test_api_mention_scan_alias(httpd):
     assert payload["found"] is True
     assert any(pair.get("mutual") for pair in payload["pairs"])
     assert payload["cypher"]["queries"] and len(payload["cypher"]["queries"]) == 2
+
+
+def test_api_unexpected_error_returns_clean_500(httpd, monkeypatch):
+    base, _server = httpd
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("secret internal detail /tmp/somewhere")
+
+    monkeypatch.setattr("labelpath.serve.lookup", boom)
+    status, _headers, payload = _json(base, "/api/lookup?q=warfarin")
+    assert status == 500
+    assert payload["error"] == "The local server could not complete that query."
+    assert payload["disclaimer"] == DISCLAIMER
+    assert payload["found"] is False
+    assert "secret internal detail" not in json.dumps(payload)
+    assert "Traceback" not in json.dumps(payload)
+    # Known client errors keep their own status codes.
+    status, _headers, _payload = _json(base, "/api/lookup?q=")
+    assert status == 400
+    status, _headers, _payload = _json(base, "/api/nope")
+    assert status == 404

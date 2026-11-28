@@ -523,3 +523,27 @@ def test_snri_class_name_is_not_a_norepinephrine_mention(conn):
     result = paths_between("apixaban", "aspirin", max_hops=3, conn=conn, limit=20)
     routes = [[node["key"] for node in path["nodes"]] for path in result["paths"]]
     assert all("norepinephrine" not in route for route in routes)
+
+
+def test_cli_flags_work_after_subcommand(store_path):
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "labelpath",
+            "query",
+            "lookup",
+            "warfarin",
+            "--database",
+            str(store_path),
+            "--json",
+        ],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert DISCLAIMER in proc.stderr
+    payload = json.loads(proc.stdout)
+    assert payload["found"] is True

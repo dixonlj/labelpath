@@ -98,7 +98,7 @@ python -m pytest
 python -m labelpath serve --port 8765
 ```
 
-`python -m pytest` should end with `69 passed`. If the Relate CLI is not installed, the MCP smoke test is skipped and the remaining tests still pass.
+`python -m pytest` should end with `71 passed`. If the Relate CLI is not installed, the MCP smoke test is skipped and the remaining tests still pass.
 
 On Windows PowerShell, use `venv\Scripts\Activate.ps1` instead of `source`. This project is developed for macOS; macOS notes are in [MAC_SETUP.md](MAC_SETUP.md). The official CLI install command differs on Windows (see the install page above).
 
@@ -140,7 +140,7 @@ A two-hop mention path means the names are connected through a third label, not 
 
 ## Screenshots and diagram
 
-Current screenshots of the local UI live in [docs/img/](docs/img/), captured on 27 November 2026 (America/New_York) against the read-only server on 127.0.0.1. The disclaimer banner is visible in each. Identical routes are grouped: one path is shown once, with every source snippet listed under it, and the matched drug name highlighted in the quote.
+Current screenshots of the local UI live in [docs/img/](docs/img/), captured on 27 and 28 November 2026 (America/New_York; the multi-drug scan screenshot was recaptured on 28 November after the scan diagram change) against the read-only server on 127.0.0.1. The disclaimer banner is visible in each. Identical routes are grouped: one path is shown once, with every source snippet listed under it, and the matched drug name highlighted in the quote.
 
 | | |
 | --- | --- |

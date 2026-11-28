@@ -340,15 +340,35 @@ def build_parser() -> argparse.ArgumentParser:
         dest="as_json",
         help="Print one JSON object to stdout (the disclaimer line goes to stderr).",
     )
+    # The same two flags are accepted after any subcommand. The shared parent
+    # uses SUPPRESS so a flag that was not repeated there never overwrites the
+    # value given (or defaulted) at the top level.
+    shared = argparse.ArgumentParser(add_help=False)
+    shared.add_argument(
+        "--database",
+        default=argparse.SUPPRESS,
+        help="Path to a .rl store (default: data/labelpath.rl).",
+    )
+    shared.add_argument(
+        "--json",
+        action="store_true",
+        dest="as_json",
+        default=argparse.SUPPRESS,
+        help="Print one JSON object to stdout (the disclaimer line goes to stderr).",
+    )
     sub = parser.add_subparsers(dest="group")
-    query = sub.add_parser("query", help="Run a lookup, path, warnings, neighbors, or mention-scan query.")
+    query = sub.add_parser(
+        "query",
+        parents=[shared],
+        help="Run a lookup, path, warnings, neighbors, or mention-scan query.",
+    )
     qsub = query.add_subparsers(dest="action", required=True)
 
-    p_lookup = qsub.add_parser("lookup", help="Find a drug or ingredient by name.")
+    p_lookup = qsub.add_parser("lookup", parents=[shared], help="Find a drug or ingredient by name.")
     p_lookup.add_argument("name")
     p_lookup.add_argument("--show-cypher", action="store_true")
 
-    p_path = qsub.add_parser("path", help="Find bounded labeled paths between two names.")
+    p_path = qsub.add_parser("path", parents=[shared], help="Find bounded labeled paths between two names.")
     p_path.add_argument("start")
     p_path.add_argument("end")
     p_path.add_argument("--max-hops", type=int, default=3)
@@ -364,11 +384,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Print the parameterized Cypher statement that ran.",
     )
 
-    p_warn = qsub.add_parser("warnings", help="Show boxed warnings and contraindications.")
+    p_warn = qsub.add_parser("warnings", parents=[shared], help="Show boxed warnings and contraindications.")
     p_warn.add_argument("name")
     p_warn.add_argument("--show-cypher", action="store_true")
 
-    p_nei = qsub.add_parser("neighbors", help="List labeled neighbors of a drug.")
+    p_nei = qsub.add_parser("neighbors", parents=[shared], help="List labeled neighbors of a drug.")
     p_nei.add_argument("name")
     p_nei.add_argument("--limit", type=int, default=DEFAULT_NEIGHBOR_LIMIT)
     p_nei.add_argument("--show-cypher", action="store_true")
@@ -376,6 +396,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_med = qsub.add_parser(
         "mention-scan",
         aliases=["med-list"],
+        parents=[shared],
         help="Scan every label mention among 2 to 6 drugs, in both directions.",
     )
     p_med.add_argument("names", nargs="+", help="Two to six drug names.")
@@ -383,6 +404,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_serve = sub.add_parser(
         "serve",
+        parents=[shared],
         help="Serve the local single-page UI on 127.0.0.1 only (read-only store).",
     )
     p_serve.add_argument(

@@ -109,7 +109,7 @@
     if (source.note) {
       parts.push('<p class="muted">' + text(source.note) + "</p>");
     }
-    if (source.source_url) {
+    if (source.source_url && /^https?:\/\//i.test(String(source.source_url))) {
       parts.push(
         '<p><a href="' +
           text(source.source_url) +
@@ -676,10 +676,38 @@
     }
     var boxW = 150;
     var boxH = 54;
-    var gap = 90;
+    var gap = 104;
     var padX = 16;
     var width = padX * 2 + nodes.length * boxW + Math.max(nodes.length - 1, 0) * gap;
-    var height = 128;
+    var indexOf = {};
+    nodes.forEach(function (node, i) {
+      indexOf[node.key] = i;
+    });
+    // Work out which pairs will be drawn and how far apart their boxes are.
+    var edges = [];
+    var maxSpan = 1;
+    (pairs || []).forEach(function (pair) {
+      if (pair.none) {
+        return;
+      }
+      var i = indexOf[(pair.a || {}).key];
+      var j = indexOf[(pair.b || {}).key];
+      if (i == null || j == null || i === j) {
+        return;
+      }
+      var span = Math.abs(i - j);
+      edges.push({ pair: pair, i: i, j: j, span: span });
+      if (span > maxSpan) {
+        maxSpan = span;
+      }
+    });
+    // Arcs for boxes that are not neighbours rise above the row, one step
+    // higher for every extra box they jump over.
+    function arcRise(span) {
+      return 18 + 16 * span;
+    }
+    var boxTop = maxSpan >= 2 ? Math.max(48, arcRise(maxSpan) + 30) : 48;
+    var height = boxTop + boxH + 26;
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
     svg.setAttribute("width", String(width));
@@ -713,71 +741,87 @@
     function boxX(i) {
       return padX + i * (boxW + gap);
     }
-    var indexOf = {};
-    nodes.forEach(function (node, i) {
-      indexOf[node.key] = i;
-    });
-    (pairs || []).forEach(function (pair) {
-      if (pair.none) {
-        return;
-      }
-      var i = indexOf[(pair.a || {}).key];
-      var j = indexOf[(pair.b || {}).key];
-      if (i == null || j == null) {
-        return;
-      }
-      var left = Math.min(i, j);
-      var right = Math.max(i, j);
-      var x1 = boxX(left) + boxW;
-      var x2 = boxX(right);
-      var mid = (x1 + x2) / 2;
-      var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      var aKey = (pair.a || {}).key;
-      var bKey = (pair.b || {}).key;
-      var aOnLeft = indexOf[aKey] === left;
-      if (pair.mutual) {
-        line.setAttribute("x1", String(x1));
-        line.setAttribute("x2", String(x2));
-        line.setAttribute("marker-start", "url(#" + markerStart + ")");
-        line.setAttribute("marker-end", "url(#" + markerEnd + ")");
-      } else if (pair.a_mentions_b && aOnLeft) {
-        line.setAttribute("x1", String(x1));
-        line.setAttribute("x2", String(x2));
-        line.setAttribute("marker-end", "url(#" + markerEnd + ")");
-      } else if (pair.a_mentions_b && !aOnLeft) {
-        line.setAttribute("x1", String(x2));
-        line.setAttribute("x2", String(x1));
-        line.setAttribute("marker-end", "url(#" + markerEnd + ")");
-      } else if (pair.b_mentions_a && aOnLeft) {
-        line.setAttribute("x1", String(x2));
-        line.setAttribute("x2", String(x1));
-        line.setAttribute("marker-end", "url(#" + markerEnd + ")");
-      } else {
-        line.setAttribute("x1", String(x1));
-        line.setAttribute("x2", String(x2));
-        line.setAttribute("marker-end", "url(#" + markerEnd + ")");
-      }
-      line.setAttribute("y1", "34");
-      line.setAttribute("y2", "34");
-      line.setAttribute("stroke", "#0e7c7b");
-      line.setAttribute("stroke-width", "2");
-      svg.appendChild(line);
+    function addLabel(x, y, textValue) {
       var label = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      label.setAttribute("x", String(mid));
-      label.setAttribute("y", "22");
+      label.setAttribute("x", String(x));
+      label.setAttribute("y", String(y));
       label.setAttribute("text-anchor", "middle");
       label.setAttribute("fill", "#0a5f5e");
       label.setAttribute("font-size", "10");
       label.setAttribute("font-weight", "600");
       label.setAttribute("font-family", SVG_FONT);
-      label.textContent = pair.mutual ? "Mutual mention" : "Mentions";
+      label.setAttribute("stroke", "#fafcfc");
+      label.setAttribute("stroke-width", "4");
+      label.setAttribute("stroke-linejoin", "round");
+      label.setAttribute("paint-order", "stroke");
+      label.textContent = textValue;
       svg.appendChild(label);
+    }
+    edges.forEach(function (edge) {
+      var pair = edge.pair;
+      var left = Math.min(edge.i, edge.j);
+      var right = Math.max(edge.i, edge.j);
+      var aKey = (pair.a || {}).key;
+      var aOnLeft = indexOf[aKey] === left;
+      // Which way does the arrowhead point? leftToRight is true when the
+      // left-hand box is the one that names the right-hand box.
+      var leftToRight = true;
+      if (!pair.mutual) {
+        if (pair.a_mentions_b) {
+          leftToRight = aOnLeft;
+        } else if (pair.b_mentions_a) {
+          leftToRight = !aOnLeft;
+        }
+      }
+      var caption = pair.mutual ? "Mutual mention" : "Mentions";
+      var shape;
+      var labelX;
+      var labelY;
+      if (edge.span === 1) {
+        var x1 = boxX(left) + boxW;
+        var x2 = boxX(right);
+        var yMid = boxTop + boxH / 2;
+        shape = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        shape.setAttribute("x1", String(leftToRight ? x1 : x2));
+        shape.setAttribute("x2", String(leftToRight ? x2 : x1));
+        shape.setAttribute("y1", String(yMid));
+        shape.setAttribute("y2", String(yMid));
+        labelX = (x1 + x2) / 2;
+        labelY = yMid - 8;
+      } else {
+        var rise = arcRise(edge.span);
+        var offset = 8 * (edge.span - 1);
+        var xl = boxX(left) + boxW / 2 + offset;
+        var xr = boxX(right) + boxW / 2 - offset;
+        var yEnd = boxTop - 3;
+        var xStart = leftToRight ? xl : xr;
+        var xStop = leftToRight ? xr : xl;
+        var cx = (xl + xr) / 2;
+        // A quadratic curve peaks halfway to its control point.
+        var cy = yEnd - 2 * rise;
+        shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        shape.setAttribute(
+          "d",
+          "M " + xStart + " " + yEnd + " Q " + cx + " " + cy + " " + xStop + " " + yEnd
+        );
+        shape.setAttribute("fill", "none");
+        labelX = cx;
+        labelY = yEnd - rise - 6;
+      }
+      if (pair.mutual) {
+        shape.setAttribute("marker-start", "url(#" + markerStart + ")");
+      }
+      shape.setAttribute("marker-end", "url(#" + markerEnd + ")");
+      shape.setAttribute("stroke", "#0e7c7b");
+      shape.setAttribute("stroke-width", "2");
+      svg.appendChild(shape);
+      addLabel(labelX, labelY, caption);
     });
     nodes.forEach(function (node, i) {
       var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       var rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
       rect.setAttribute("x", String(boxX(i)));
-      rect.setAttribute("y", "48");
+      rect.setAttribute("y", String(boxTop));
       rect.setAttribute("width", String(boxW));
       rect.setAttribute("height", String(boxH));
       rect.setAttribute("rx", "12");
@@ -787,7 +831,7 @@
       g.appendChild(rect);
       var name = document.createElementNS("http://www.w3.org/2000/svg", "text");
       name.setAttribute("x", String(boxX(i) + boxW / 2));
-      name.setAttribute("y", "80");
+      name.setAttribute("y", String(boxTop + 32));
       name.setAttribute("text-anchor", "middle");
       name.setAttribute("fill", "#0b2545");
       name.setAttribute("font-size", "12");
@@ -893,13 +937,16 @@
       if (pair.bridges && pair.bridges.length) {
         var bridge = document.createElement("p");
         bridge.className = "path-note";
+        var bridgeShown = pair.bridges.slice(0, 5);
+        var bridgeMore = pair.bridges.length - bridgeShown.length;
         bridge.textContent =
           "Connected through " +
-          pair.bridges
+          bridgeShown
             .map(function (item) {
               return item.name || item.key;
             })
             .join(", ") +
+          (bridgeMore > 0 ? " (and " + bridgeMore + " more)" : "") +
           " (2-hop mention, not in this list).";
         card.appendChild(bridge);
       }
@@ -1012,6 +1059,9 @@
     $("path-start").value = "apixaban";
     $("path-end").value = "aspirin";
     $("path-hops").value = "2";
+    if ($("include-hubs")) {
+      $("include-hubs").checked = false;
+    }
     runPaths();
   }
 

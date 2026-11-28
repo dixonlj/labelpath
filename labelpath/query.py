@@ -1171,12 +1171,13 @@ def med_list_check(
         bridge_statement = (
             "MATCH (a:Drug)-[:LABELED_INTERACTION]-(x:Drug)-[:LABELED_INTERACTION]-(b:Drug) "
             "WHERE a.key IN $keys AND b.key IN $keys AND a.key < b.key "
-            "AND NOT x.key IN $keys AND a.key <> b.key "
+            "AND NOT x.key IN $keys "
             "AND NOT (a)-[:LABELED_INTERACTION]-(b) "
-            "RETURN a.key AS a_key, a.generic_name AS a_name, "
+            "RETURN DISTINCT a.key AS a_key, a.generic_name AS a_name, "
             "b.key AS b_key, b.generic_name AS b_name, "
             "x.key AS via_key, x.generic_name AS via_name "
-            "ORDER BY a_key, b_key, via_key"
+            "ORDER BY a_key, b_key, via_key "
+            "LIMIT 200"
         )
         bridge_rows = connection.execute(bridge_statement, parameters).fetchall()
         bridges = []

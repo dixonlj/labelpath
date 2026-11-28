@@ -127,25 +127,44 @@ class LabelPathHandler(BaseHTTPRequestHandler):
         if route.startswith("/static/"):
             self._send_static_route(route[len("/static/") :])
             return
+        if route.startswith("/api/"):
+            try:
+                if self._dispatch_api(route, query):
+                    return
+            except (BrokenPipeError, ConnectionError):
+                # The browser went away mid-response; nothing left to send.
+                return
+            except Exception as exc:  # noqa: BLE001 - never leak a traceback to the client
+                sys.stderr.write(
+                    "labelpath: %s failed (%s)\n" % (route, type(exc).__name__)
+                )
+                try:
+                    self._send_json(
+                        500,
+                        _error_payload("The local server could not complete that query."),
+                    )
+                except Exception:  # noqa: BLE001 - connection is already unusable
+                    pass
+                return
+        self._send_json(404, _error_payload("Not found."))
+
+    def _dispatch_api(self, route: str, query: Dict[str, list]) -> bool:
+        """Run one /api route. Returns False when the route is unknown."""
         if route == "/api/meta":
             self._send_json(200, _meta_payload(self.database))
-            return
-        if route == "/api/lookup":
+        elif route == "/api/lookup":
             self._api_lookup(query)
-            return
-        if route == "/api/path":
+        elif route == "/api/path":
             self._api_path(query)
-            return
-        if route == "/api/warnings":
+        elif route == "/api/warnings":
             self._api_warnings(query)
-            return
-        if route == "/api/neighbors":
+        elif route == "/api/neighbors":
             self._api_neighbors(query)
-            return
-        if route in ("/api/med-list", "/api/mention-scan"):
+        elif route in ("/api/med-list", "/api/mention-scan"):
             self._api_med_list(query)
-            return
-        self._send_json(404, _error_payload("Not found."))
+        else:
+            return False
+        return True
 
     def do_HEAD(self) -> None:
         # Used only so a probe can check the page is up without a body.
