@@ -140,7 +140,7 @@ A two-hop mention path means the names are connected through a third label, not 
 
 ## Screenshots and diagram
 
-Current screenshots of the local UI live in [docs/img/](docs/img/), captured on 27 and 28 November 2026 (US Eastern time; the multi-drug scan screenshot was recaptured on 28 November after the scan diagram change) against the read-only server on 127.0.0.1. The disclaimer banner is visible in each. Identical routes are grouped: one path is shown once, with every source snippet listed under it, and the matched drug name highlighted in the quote.
+Current screenshots of the local UI live in [docs/img/](docs/img/), captured on 27, 28 and 29 November 2026 (US Eastern time; the multi-drug scan screenshot was recaptured on 28 November after the scan diagram change, and the home page and path screenshots were retaken on 29 November after the intro wording and path diagram updates) against the read-only server on 127.0.0.1. The disclaimer banner is visible in each. Identical routes are grouped: one path is shown once, with every source snippet listed under it, and the matched drug name highlighted in the quote.
 
 | | |
 | --- | --- |
