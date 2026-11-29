@@ -26,7 +26,7 @@ The same terms page says that, unless otherwise noted, openFDA content is public
 
 ## Official “do not rely on this for medical care” wording
 
-openFDA states this in more than one place. Both wordings below are quoted from official pages fetched on 19 November 2026 (America/New_York).
+openFDA states this in more than one place. Both wordings below are quoted from official pages fetched on 19 November 2026 (US Eastern time).
 
 From the Drug Labeling overview, “Responsible use of the data” (https://open.fda.gov/apis/drug/label/):
 
@@ -40,7 +40,7 @@ The overview page also includes a longer “Disclaimer” about reformatted SPL 
 
 ## Retrieval date
 
-- Snapshot retrieved: **19 November 2026 (America/New_York)**
+- Snapshot retrieved: **19 November 2026 (US Eastern time)**
 - Stored on each cached file as `retrieved_at`, and in `data/raw/manifest.json`
 - The openFDA `meta.last_updated` value observed on those responses was `2026-11-19`
 
@@ -103,11 +103,12 @@ Known limits of this conservative matching, observed in this snapshot:
 
 - The warfarin label discusses “vitamin K,” not the generic name “phytonadione,” so no direct `LABELED_INTERACTION` was created between those two seeds.
 - The heparin label in this snapshot did not name protamine in the scanned sections; the protamine boxed warning does name heparin.
+- The omeprazole label in this snapshot (`set_id` e235ef89-3592-4ca1-8c13-d7ce84b1001c, ANDA075576) refers to NEXIUM (the esomeprazole brand) in places, for example the Warnings and Precautions heading “5.11 Concomitant use of NEXIUM with Methotrexate.” That is the label’s own text; LabelPath stores and shows it as written.
 - The context rules above are wording rules written against this snapshot, not a parser. Before they were added, 63 of 426 `INDICATED_FOR` edges came from limitation sentences or the antihypertensive class paragraph (for example, 16 blood-pressure drugs were linked to hyperlipidemia), 33 `LABELED_INTERACTION` edges pointed to norepinephrine only because a label named the SNRI drug class, and warfarin was linked by `CONTRAINDICATED_IN` to thromboembolism from an exception clause. Other wording can still slip through: the isoniazid label lists “chronic peptic ulcer disease” among conditions that raise tuberculosis risk, and that is stored as an `INDICATED_FOR` match. Read the quote.
 
 ## Store built from the 19 November 2026 snapshot
 
-After ingest of the 293 cached labels (store rebuilt 28 November 2026, America/New_York):
+After ingest of the 293 cached labels (store rebuilt 28 November 2026, US Eastern time):
 
 | Nodes | Count | Relationships | Count |
 | --- | ---: | --- | ---: |

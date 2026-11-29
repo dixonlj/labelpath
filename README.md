@@ -25,7 +25,7 @@ Open http://127.0.0.1:8765/ and click **Try: apixaban → aspirin**. Full setup,
 
 ## Use case
 
-LabelPath is for a person or an agent who wants to see *what the public label text actually says* about how two snapshot drugs are connected, or what boxed warnings and contraindication neighbors a drug has, without opening a hospital system or calling a remote database. It solves a documentation problem, not a clinical one: the interesting relationships are `LABELED_INTERACTION` edges (a label mention in an interaction-related section), ingredients a product contains, and conservatively phrase-matched indications and contraindications. `INDICATED_FOR`, `CONTRAINDICATED_IN`, and `LABELED_INTERACTION` point back to a source section and a snippet when those exist, and to a DailyMed page when a `set_id` exists; `CONTAINS` comes from the structured ingredient list and has no section snippet. A path is not a pharmacological pathway or a clinical interaction finding. A direct mention means one endpoint label names the other. A longer path can mean the two names are only connected through a third drug, ingredient, or condition — and when that happens, the UI and CLI say so plainly. No path in this snapshot does not mean the drugs are safe together: the snapshot covers 293 drugs, matches exact names only, and misses class mentions such as “anticoagulants.” Current DailyMed labels may differ from the snapshot (retrieved 19 November 2026, America/New_York). A typical first result is the path from apixaban to aspirin, including a two-hop path via warfarin; on that documented demo path, each hop has a section name, a snippet, and a DailyMed link. A second checked example is clopidogrel → omeprazole → methotrexate (see below). A multi-drug mention scan shows every label mention among two to six drugs, in both directions.
+LabelPath is for a person or an agent who wants to see *what the public label text actually says* about how two snapshot drugs are connected, or what boxed warnings and contraindication neighbors a drug has, without opening a hospital system or calling a remote database. It solves a documentation problem, not a clinical one: the interesting relationships are `LABELED_INTERACTION` edges (a label mention in an interaction-related section), ingredients a product contains, and conservatively phrase-matched indications and contraindications. `INDICATED_FOR`, `CONTRAINDICATED_IN`, and `LABELED_INTERACTION` point back to a source section and a snippet when those exist, and to a DailyMed page when a `set_id` exists; `CONTAINS` comes from the structured ingredient list and has no section snippet. A path is not a pharmacological pathway or a clinical interaction finding. A direct mention means one endpoint label names the other. A longer path can mean the two names are only connected through a third drug, ingredient, or condition — and when that happens, the UI and CLI say so plainly. No path in this snapshot does not mean the drugs are safe together: the snapshot covers 293 drugs, matches exact names only, and misses class mentions such as “anticoagulants.” Current DailyMed labels may differ from the snapshot (retrieved 19 November 2026, US Eastern time). A typical first result is the path from apixaban to aspirin, including a two-hop path via warfarin; on that documented demo path, each hop has a section name, a snippet, and a DailyMed link. A second checked example is clopidogrel → omeprazole → methotrexate (see below). A multi-drug mention scan shows every label mention among two to six drugs, in both directions.
 
 ## How it uses Relate
 
@@ -140,7 +140,7 @@ A two-hop mention path means the names are connected through a third label, not 
 
 ## Screenshots and diagram
 
-Current screenshots of the local UI live in [docs/img/](docs/img/), captured on 27 and 28 November 2026 (America/New_York; the multi-drug scan screenshot was recaptured on 28 November after the scan diagram change) against the read-only server on 127.0.0.1. The disclaimer banner is visible in each. Identical routes are grouped: one path is shown once, with every source snippet listed under it, and the matched drug name highlighted in the quote.
+Current screenshots of the local UI live in [docs/img/](docs/img/), captured on 27 and 28 November 2026 (US Eastern time; the multi-drug scan screenshot was recaptured on 28 November after the scan diagram change) against the read-only server on 127.0.0.1. The disclaimer banner is visible in each. Identical routes are grouped: one path is shown once, with every source snippet listed under it, and the matched drug name highlighted in the quote.
 
 | | |
 | --- | --- |
@@ -160,7 +160,7 @@ The flow diagram (`docs/img/labelpath-flow.png`), the schema diagram, and the 3:
 
 ## Where the data lives
 
-- **Persistent Relate store (committed, query this first):** `data/labelpath.rl`. On the Linux dry-run machine this file was 7,041,024 bytes after ingest. It was rebuilt on 28 November 2026 (America/New_York) from the 293 cached labels retrieved on 19 November 2026: **2,023 nodes** and **4,089 relationships**.
+- **Persistent Relate store (committed, query this first):** `data/labelpath.rl`. On the Linux dry-run machine this file was 7,041,024 bytes after ingest. It was rebuilt on 28 November 2026 (US Eastern time) from the 293 cached labels retrieved on 19 November 2026: **2,023 nodes** and **4,089 relationships**.
 - **Offline source snapshot:** `data/raw/` (293 trimmed label JSON files, plus `manifest.json` and `missed.txt`). Ingest does not use the network:
 
 ```bash
@@ -178,7 +178,7 @@ Refreshing the snapshot (`python scripts/download_snapshot.py`) is optional, use
 
 ## Known limitations and caveats
 
-No path found does not mean two drugs are safe together. The snapshot covers 293 drugs, matches exact names only, and misses class mentions such as “anticoagulants.” Links go to the label on DailyMed (current version may differ from the snapshot, which was retrieved 19 November 2026, America/New_York).
+No path found does not mean two drugs are safe together. The snapshot covers 293 drugs, matches exact names only, and misses class mentions such as “anticoagulants.” Links go to the label on DailyMed (current version may differ from the snapshot, which was retrieved 19 November 2026, US Eastern time).
 
 Extraction is conservative and does **not** use an LLM. Condition edges exist only when a phrase from `data/condition_phrases.txt` appears as a whole-phrase, word-boundary match. Longer phrases win over overlapping shorter ones (so “malignant hypertension” is not also stored as “hypertension”). Ingest also skips a match when the surrounding wording says it is not this label’s indication or contraindication: limitation sentences such as “not indicated for the treatment of hypertension,” “in patients without heart failure,” and the FDA antihypertensive class paragraph many blood-pressure labels share (“patients with diabetes or hyperlipidemia”). A drug name inside a class name such as “serotonin norepinephrine reuptake inhibitors” is not counted as a mention of that drug. These are wording rules written against this snapshot (see [DATA.md](DATA.md)), not a parser. This is not a medical ontology.
 
@@ -211,13 +211,13 @@ The graph is built from the public openFDA drug labeling API (https://open.fda.g
 - The local UI and the MCP smoke test use the Python standard library only (no extra package, no CDN).
 - [Inter](https://rsms.me/inter/) typeface (SIL Open Font License 1.1, license text in `labelpath/static/fonts/Inter-OFL.txt`): a Latin subset is bundled and served locally for the UI, so no font CDN is needed.
 - Headless Google Chrome: rendered the hand-written HTML/SVG flow diagram, schema diagram, and thumbnail to PNG, and captured the UI screenshots.
-- ElevenLabs text-to-speech: the draft demo voiceover audio (not committed).
+- Demo video narration: my own recorded voice. An ElevenLabs text-to-speech voice was used only for earlier draft cuts; it is not in the final video or in this repo.
 
-There are no required paid services, no committed `.env`, and no API key in this snapshot.
+There are no required paid services, no committed `.env`, and no API key in this snapshot. LabelPath does not call an LLM, so a judge does not need to enter any provider key. The Claude step in the demo video uses my own Claude Desktop as an optional MCP host for the read-only Relate server; it is not needed to run LabelPath.
 
 ## AI use
 
-AI-assisted development was used for scaffolding and implementation. A draft demo voiceover was generated with ElevenLabs text-to-speech from my own script (the audio file is not in this repo). Graph extraction did not use an LLM. No patient, employer, or hospital data was used. The dated log is in [AI_USE.md](AI_USE.md).
+AI-assisted development was used for scaffolding and implementation. The demo video is narrated in my own recorded voice; an ElevenLabs text-to-speech draft was used only for earlier draft cuts and is not in the final video or this repo. Graph extraction did not use an LLM. No patient, employer, or hospital data was used. The dated log is in [AI_USE.md](AI_USE.md).
 
 ## License
 
