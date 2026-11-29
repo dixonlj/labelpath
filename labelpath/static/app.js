@@ -173,7 +173,7 @@
     }
     var boxW = 172;
     var boxH = 58;
-    var gap = 260;
+    var gap = 220;
     var padX = 16;
     var width = padX * 2 + nodes.length * boxW + Math.max(nodes.length - 1, 0) * gap;
     var height = 148;
